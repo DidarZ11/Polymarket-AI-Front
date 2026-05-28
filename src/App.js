@@ -1,23 +1,31 @@
-import logo from './logo.svg';
+import React, { useState } from 'react';
+import Sidebar from './components/Sidebar';
+import Dashboard from './components/Dashboard';
 import './App.css';
 
 function App() {
+  // Активная страница навигации
+  const [activePage, setActivePage] = useState('dashboard');
+
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
+    <div className="app-layout">
+      <Sidebar activePage={activePage} onNavigate={setActivePage} />
+      <main className="main-content">
+        {activePage === 'dashboard' && <Dashboard />}
+        {activePage === 'markets' && <Dashboard />}
+        {activePage === 'analytics' && (
+          <div className="coming-soon">
+            <h2>Analytics — скоро</h2>
+            <p>Раздел в разработке</p>
+          </div>
+        )}
+        {activePage === 'settings' && (
+          <div className="coming-soon">
+            <h2>Settings — скоро</h2>
+            <p>Раздел в разработке</p>
+          </div>
+        )}
+      </main>
     </div>
   );
 }
