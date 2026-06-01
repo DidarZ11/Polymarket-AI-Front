@@ -17,6 +17,40 @@
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
+/* Обёртка картинки: фон #1a2a3a виден пока img не загрузилась / при ошибке */
+.market-card__cover-wrap {
+  position: relative;
+  width: 100%;
+  height: 120px;
+  background: #1a2a3a;
+  border-radius: 8px 8px 0 0;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+/* Градиентный placeholder когда imageUrl пуст или сломан */
+.market-card__placeholder {
+  width: 100%;
+  height: 120px;
+  background: linear-gradient(135deg, #1a2a3a, #0d1421);
+  border-radius: 8px 8px 0 0;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* img абсолютно поверх placeholder-фона */
+.market-card__cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px 8px 0 0;
+  display: block;
+}
+
 /* Тело карточки */
 .market-card__body {
   padding: 18px;

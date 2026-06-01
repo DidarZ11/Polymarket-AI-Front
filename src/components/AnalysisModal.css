@@ -1,261 +1,387 @@
-/* Оверлей модального окна */
-.modal-overlay {
+/* ── Оверлей ─────────────────────────────────────────────────────────────── */
+.panel-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
   z-index: 1000;
-  padding: 16px;
-  animation: fadeIn 0.2s ease;
+  animation: overlayIn 0.2s ease;
 }
 
-@keyframes fadeIn {
+@keyframes overlayIn {
   from { opacity: 0; }
-  to { opacity: 1; }
+  to   { opacity: 1; }
 }
 
-/* Контейнер модалки */
-.modal-container {
-  background: rgba(13, 20, 33, 0.95);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 20px;
-  width: 100%;
-  max-width: 580px;
-  max-height: 90vh;
-  overflow-y: auto;
-  animation: slideUp 0.25s ease;
+/* ── Slide-in панель справа ──────────────────────────────────────────────── */
+.analysis-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 480px;
+  max-width: 100vw;
+  height: 100%;
+  background: rgba(10, 14, 26, 0.98);
+  backdrop-filter: blur(24px);
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: slideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes slideUp {
-  from { transform: translateY(20px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0.6; }
+  to   { transform: translateX(0);    opacity: 1;   }
 }
 
-/* Шапка */
-.modal-header {
+/* ── Шапка ───────────────────────────────────────────────────────────────── */
+.ap-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 24px 24px 16px;
+  padding: 20px 20px 16px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.modal-header__left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.modal-icon {
-  width: 40px;
-  height: 40px;
-  background: rgba(0, 212, 170, 0.12);
-  border: 1px solid rgba(0, 212, 170, 0.25);
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.modal-title {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #e2e8f0;
-  margin-bottom: 2px;
-}
-
-.modal-subtitle {
-  font-size: 0.72rem;
-  color: #00d4aa;
-  font-weight: 500;
-}
-
-.modal-close {
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  color: #94a3b8;
-  cursor: pointer;
-  padding: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-}
-
-.modal-close:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #e2e8f0;
-}
-
-/* Вопрос рынка */
-.modal-question {
-  padding: 16px 24px;
-  background: rgba(255, 255, 255, 0.03);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.modal-question p {
-  font-size: 0.9rem;
-  color: #cbd5e1;
-  line-height: 1.5;
-}
-
-/* Метрики в ряд */
-.modal-metrics {
-  display: flex;
-  gap: 24px;
-  padding: 20px 24px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  flex-wrap: wrap;
-}
-
-.modal-metric {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-
-.modal-metric__big {
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: #e2e8f0;
-}
-
-.modal-metric__label {
-  font-size: 0.7rem;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-/* Блок анализа */
-.modal-analysis {
-  padding: 20px 24px 24px;
-}
-
-.modal-analysis__header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #00d4aa;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  margin-bottom: 16px;
-}
-
-.modal-analysis__content {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-/* Блок внутри анализа */
-.analysis-block {
-  padding: 14px 16px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 10px;
-}
-
-.analysis-block--highlight {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: rgba(0, 212, 170, 0.06);
-  border-color: rgba(0, 212, 170, 0.2);
-}
-
-.analysis-block__icon {
   flex-shrink: 0;
 }
 
-.analysis-block__label {
-  font-size: 0.7rem;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 4px;
-}
-
-.analysis-block__value {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #00d4aa;
-}
-
-.analysis-block__text {
-  font-size: 0.875rem;
-  color: #cbd5e1;
-  line-height: 1.6;
-}
-
-/* Шкала уверенности */
-.confidence-bar-wrapper {
+.ap-header__left {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 6px;
 }
 
-.confidence-bar {
+.ap-header__icon {
+  width: 36px;
+  height: 36px;
+  background: rgba(0, 212, 170, 0.12);
+  border: 1px solid rgba(0, 212, 170, 0.25);
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ap-header__title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  margin: 0 0 2px;
+}
+
+.ap-header__sub {
+  font-size: 0.7rem;
+  color: #00d4aa;
+  font-weight: 500;
+  margin: 0;
+}
+
+.ap-close {
+  width: 32px;
+  height: 32px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 8px;
+  color: #64748b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+
+.ap-close:hover {
+  background: rgba(248, 113, 113, 0.15);
+  border-color: rgba(248, 113, 113, 0.3);
+  color: #fca5a5;
+}
+
+/* ── Вопрос рынка ────────────────────────────────────────────────────────── */
+.ap-question {
+  padding: 14px 20px;
+  background: rgba(255, 255, 255, 0.025);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+}
+
+.ap-question p {
+  font-size: 0.85rem;
+  color: #cbd5e1;
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* ── Метрики рынка ───────────────────────────────────────────────────────── */
+.ap-market-meta {
+  display: flex;
+  gap: 20px;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.ap-market-meta__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.ap-market-meta__item strong {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.ap-market-meta__item span {
+  font-size: 0.65rem;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* ── Тело (скроллится) ───────────────────────────────────────────────────── */
+.ap-body {
   flex: 1;
-  height: 6px;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Scrollbar */
+.ap-body::-webkit-scrollbar { width: 4px; }
+.ap-body::-webkit-scrollbar-track { background: transparent; }
+.ap-body::-webkit-scrollbar-thumb { background: rgba(0,212,170,0.25); border-radius: 2px; }
+
+/* ── Загрузка ────────────────────────────────────────────────────────────── */
+.ap-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 48px 0;
+  color: #475569;
+  font-size: 0.85rem;
+}
+
+.ap-spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid rgba(0, 212, 170, 0.15);
+  border-top-color: #00d4aa;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Строка рекомендации ─────────────────────────────────────────────────── */
+.ap-rec-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Большой бейдж рекомендации */
+.ap-rec-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+/* Шкала уверенности + подпись */
+.ap-confidence {
+  flex: 1;
+  min-width: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ap-confidence__bar {
+  height: 5px;
   background: rgba(255, 255, 255, 0.08);
   border-radius: 3px;
   overflow: hidden;
 }
 
-.confidence-bar__fill {
+.ap-confidence__fill {
   height: 100%;
   background: linear-gradient(90deg, #00d4aa, #06b6d4);
   border-radius: 3px;
   transition: width 0.6s ease;
 }
 
-.confidence-bar__label {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #00d4aa;
-  min-width: 36px;
-  text-align: right;
+.ap-confidence span {
+  font-size: 0.72rem;
+  color: #64748b;
 }
 
-/* Список факторов */
-.analysis-list {
+/* Бейдж оценки цены */
+.ap-price-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* ── Универсальная секция ─────────────────────────────────────────────────── */
+.ap-section {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ap-section__header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.ap-summary {
+  font-size: 0.875rem;
+  color: #cbd5e1;
+  line-height: 1.65;
+  margin: 0;
+}
+
+/* ── Факторы: два столбца ────────────────────────────────────────────────── */
+.ap-factors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.ap-factors__col {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ap-factors__col ul {
   list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ap-factors__title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin: 0;
+}
+
+.ap-factors__title--bull { color: #00d4aa; }
+.ap-factors__title--bear { color: #f87171; }
+
+.ap-factor {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+.ap-factor svg { flex-shrink: 0; margin-top: 2px; }
+.ap-factor--bull svg { color: #00d4aa; }
+.ap-factor--bear svg { color: #f87171; }
+
+/* ── Риски ───────────────────────────────────────────────────────────────── */
+.ap-risks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ap-risk {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: #fbbf24;
+  line-height: 1.45;
+}
+
+.ap-risk svg { flex-shrink: 0; margin-top: 2px; color: #f59e0b; }
+
+/* ── Новости ─────────────────────────────────────────────────────────────── */
+.ap-news {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ap-news .ap-section__header { color: #475569; }
+
+.ap-news__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: 6px;
 }
 
-.analysis-list li {
-  font-size: 0.85rem;
-  color: #cbd5e1;
-  padding-left: 16px;
+.ap-news__list li {
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.45;
+  padding-left: 12px;
   position: relative;
 }
 
-.analysis-list li::before {
-  content: '•';
+.ap-news__list li::before {
+  content: '—';
   position: absolute;
   left: 0;
-  color: #00d4aa;
+  color: #334155;
 }
 
-/* Сырые данные JSON */
-.analysis-raw {
-  font-size: 0.75rem;
-  color: #94a3b8;
-  background: rgba(0, 0, 0, 0.3);
+/* ── Сырой JSON fallback ─────────────────────────────────────────────────── */
+.ap-raw {
+  font-size: 0.72rem;
+  color: #475569;
+  background: rgba(0, 0, 0, 0.25);
   border-radius: 8px;
   padding: 12px;
   overflow-x: auto;
@@ -263,27 +389,8 @@
   word-break: break-word;
 }
 
-/* Загрузка */
-.modal-analysis__loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding: 32px 0;
-  color: #64748b;
-  font-size: 0.875rem;
-}
-
-/* Спиннер */
-.spinner {
-  width: 32px;
-  height: 32px;
-  border: 3px solid rgba(0, 212, 170, 0.2);
-  border-top-color: #00d4aa;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
+/* ── Мобильная адаптация ─────────────────────────────────────────────────── */
+@media (max-width: 560px) {
+  .analysis-panel  { width: 100%; }
+  .ap-factors      { grid-template-columns: 1fr; }
 }

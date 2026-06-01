@@ -1,16 +1,17 @@
-import React from 'react';
-import { Bot, Calendar, DollarSign } from 'lucide-react';
+import React, { useState } from 'react';
+import { Bot, Calendar, DollarSign, BarChart2 } from 'lucide-react';
 import ProbabilityRing from './ProbabilityRing';
 import './MarketCard.css';
 
 export default function MarketCard({ market, onAnalyze }) {
-  // Нормализация вероятности к проценту (0-100)
+  const [imgError, setImgError] = useState(false);
+
   const prob = (() => {
+    if (market.probabilityYes != null) return Number(market.probabilityYes);
     const raw = market.probability ?? market.last_price_yes ?? 0;
     return raw > 1 ? raw : raw * 100;
   })();
 
-  // Форматирование объёма
   const volume = (() => {
     const v = Number(market.volume ?? market.volume_num ?? 0);
     if (v >= 1_000_000) return `$${(v / 1_000_000).toFixed(2)}M`;
@@ -22,13 +23,35 @@ export default function MarketCard({ market, onAnalyze }) {
     ? new Date(market.end_date).toLocaleDateString('ru-RU')
     : '—';
 
+  // Обрезаем название если длиннее 80 символов
+  const title = market.question?.length > 80
+    ? market.question.slice(0, 80) + '...'
+    : market.question ?? '—';
+
+  const hasImage = market.imageUrl && !imgError;
+
   return (
     <div className="market-card">
-      {/* Тело карточки */}
-      <div className="market-card__body">
-        <p className="market-card__question">{market.question}</p>
+      {/* Картинка если есть, иначе градиентный placeholder с иконкой */}
+      {hasImage ? (
+        <div className="market-card__cover-wrap">
+          <img
+            src={market.imageUrl}
+            alt={title}
+            loading="lazy"
+            className="market-card__cover"
+            onError={() => setImgError(true)}
+          />
+        </div>
+      ) : (
+        <div className="market-card__placeholder">
+          <BarChart2 size={32} color="rgba(0,212,170,0.35)" />
+        </div>
+      )}
 
-        {/* Метрики */}
+      <div className="market-card__body">
+        <p className="market-card__question">{title}</p>
+
         <div className="market-card__metrics">
           <div className="market-card__metric">
             <ProbabilityRing probability={prob} size={52} />
@@ -50,12 +73,10 @@ export default function MarketCard({ market, onAnalyze }) {
           </div>
         </div>
 
-        {/* Кнопка анализа */}
         <div className="market-card__actions">
           <button
             className="btn-card-analyze"
             onClick={() => onAnalyze(market)}
-            title="AI анализ рынка"
           >
             <Bot size={14} />
             Analyze

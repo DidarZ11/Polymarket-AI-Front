@@ -7,6 +7,184 @@
   gap: 28px;
 }
 
+/* ── Обзорные секции Dashboard ───────────────────────────────────────────── */
+.overview-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.overview-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.overview-section__header .panel-title {
+  margin-bottom: 0;
+}
+
+/* Кнопка «Смотреть все» */
+.btn-see-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: rgba(0, 212, 170, 0.08);
+  border: 1px solid rgba(0, 212, 170, 0.2);
+  border-radius: 8px;
+  color: #00d4aa;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.btn-see-all:hover {
+  background: rgba(0, 212, 170, 0.15);
+  border-color: rgba(0, 212, 170, 0.35);
+}
+
+/* Скелетон обзорных секций */
+.overview-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.overview-skeleton__row {
+  height: 60px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 10px;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.overview-empty {
+  font-size: 0.82rem;
+  color: #475569;
+  text-align: center;
+  padding: 24px 0;
+  margin: 0;
+}
+
+/* ── Топ-5 рынков ────────────────────────────────────────────────────────── */
+.top-markets-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.top-market-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.top-market-card:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.top-market-card__prob {
+  flex-shrink: 0;
+}
+
+.top-market-card__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.top-market-card__question {
+  font-size: 0.85rem;
+  color: #cbd5e1;
+  margin: 0;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top-market-card__volume {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+/* ── Последние анализы ───────────────────────────────────────────────────── */
+.recent-analyses-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.recent-analysis-card {
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.recent-analysis-card:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(0, 212, 170, 0.18);
+}
+
+.recent-analysis-card__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.recent-analysis-card__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.recent-analysis-card__confidence {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.recent-analysis-card__date {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  color: #475569;
+  margin-left: auto;
+}
+
+.recent-analysis-card__question {
+  font-size: 0.83rem;
+  color: #94a3b8;
+  margin: 0;
+  line-height: 1.45;
+}
+
 /* Заголовок страницы */
 .dashboard-header {
   display: flex;
@@ -120,6 +298,43 @@
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+/* ── Skeleton pulse-анимация ── */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
+/* Единый скелетон для обоих видов */
+.unified-skeleton {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  padding: 4px 0;
+}
+
+.skeleton-item {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 12px;
+  overflow: hidden;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.skeleton-item__img {
+  width: 100%;
+  height: 110px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.skeleton-item__line {
+  height: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 5px;
+  margin: 12px 14px 0;
+}
+
+.skeleton-item__line--long  { width: 75%; }
+.skeleton-item__line--short { width: 45%; margin-bottom: 14px; }
 
 /* Баннер ошибки */
 .error-banner {
@@ -254,6 +469,64 @@
   color: #00d4aa;
 }
 
+/* ── Фильтры вероятности ─────────────────────────────────────────────────── */
+.prob-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  margin-bottom: 4px;
+}
+
+.prob-filter-btn {
+  padding: 5px 13px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  color: #64748b;
+  font-size: 0.76rem;
+  font-weight: 500;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.prob-filter-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+}
+
+/* Активная кнопка фильтра — цвет устанавливается inline через style */
+.prob-filter-btn--active {
+  font-weight: 700;
+}
+
+/* Кнопка сброса всех фильтров */
+.prob-filter-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  background: rgba(248, 113, 113, 0.08);
+  border: 1px solid rgba(248, 113, 113, 0.2);
+  border-radius: 8px;
+  color: #f87171;
+  font-size: 0.72rem;
+  font-weight: 500;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-left: auto;
+}
+
+.prob-filter-reset:hover {
+  background: rgba(248, 113, 113, 0.14);
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
 /* Грид карточек MarketCard */
 .market-cards-grid {
   display: grid;
@@ -299,6 +572,64 @@
 
 .search-box input::placeholder {
   color: #475569;
+}
+
+/* Активное состояние поиска */
+.search-box--active {
+  border-color: rgba(0, 212, 170, 0.35);
+  background: rgba(0, 212, 170, 0.05);
+}
+
+/* Кнопка очистки поиска */
+.search-clear {
+  background: none;
+  border: none;
+  color: #475569;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 4px;
+  transition: color 0.15s;
+  flex-shrink: 0;
+}
+
+.search-clear:hover {
+  color: #94a3b8;
+}
+
+/* Плашка режима поиска */
+.search-mode-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(0, 212, 170, 0.06);
+  border: 1px solid rgba(0, 212, 170, 0.15);
+  border-radius: 8px;
+  font-size: 0.78rem;
+  color: #64748b;
+  margin-bottom: 4px;
+}
+
+.search-mode-bar span {
+  flex: 1;
+}
+
+.search-mode-bar button {
+  background: none;
+  border: none;
+  color: #00d4aa;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  padding: 0;
+  transition: opacity 0.15s;
+}
+
+.search-mode-bar button:hover {
+  opacity: 0.75;
 }
 
 /* Скелетон строк таблицы */
@@ -409,9 +740,29 @@
   line-height: 1.45;
 }
 
-/* Вероятность */
+/* Вероятность — прогресс-бар */
 .td-prob {
-  width: 60px;
+  width: 140px;
+  min-width: 120px;
+}
+
+.prob-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.prob-bar-fill {
+  height: 5px;
+  border-radius: 3px;
+  transition: width 0.4s ease;
+  min-width: 2px;
+}
+
+.prob-bar-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #94a3b8;
 }
 
 /* Объём */
@@ -431,6 +782,49 @@
 /* Действия */
 .td-actions {
   white-space: nowrap;
+}
+
+/* ── Панель «Загрузить ещё» ── */
+.load-more-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 4px 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  margin-top: 8px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.load-more-count {
+  font-size: 0.78rem;
+  color: #475569;
+}
+
+.btn-load-more {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 20px;
+  background: rgba(0, 212, 170, 0.08);
+  border: 1px solid rgba(0, 212, 170, 0.25);
+  border-radius: 10px;
+  color: #00d4aa;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-load-more:hover:not(:disabled) {
+  background: rgba(0, 212, 170, 0.16);
+  border-color: rgba(0, 212, 170, 0.45);
+}
+
+.btn-load-more:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* Кнопка анализа */

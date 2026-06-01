@@ -1,146 +1,220 @@
 import React, { useEffect } from 'react';
-import { X, Bot, TrendingUp, AlertTriangle, CheckCircle } from 'lucide-react';
+import {
+  X, Bot, CheckCircle, XCircle, AlertTriangle,
+  Newspaper, TrendingUp, TrendingDown, Minus,
+  BarChart2
+} from 'lucide-react';
 import ProbabilityRing from './ProbabilityRing';
 import './AnalysisModal.css';
 
+// ─── Конфиги бейджей ────────────────────────────────────────────────────────
+
+const RECOMMENDATION_CONFIG = {
+  BUY_YES: { label: 'BUY YES', color: '#00d4aa', bg: 'rgba(0,212,170,0.12)', border: 'rgba(0,212,170,0.3)',  icon: TrendingUp },
+  BUY_NO:  { label: 'BUY NO',  color: '#f87171', bg: 'rgba(248,113,113,0.12)', border: 'rgba(248,113,113,0.3)', icon: TrendingDown },
+  SKIP:    { label: 'SKIP',    color: '#94a3b8', bg: 'rgba(148,163,184,0.1)',  border: 'rgba(148,163,184,0.2)', icon: Minus },
+};
+
+const PRICE_CONFIG = {
+  UNDERPRICED: { label: 'Недооценён',       color: '#00d4aa', bg: 'rgba(0,212,170,0.1)',    border: 'rgba(0,212,170,0.25)'    },
+  OVERPRICED:  { label: 'Переоценён',        color: '#f87171', bg: 'rgba(248,113,113,0.1)',  border: 'rgba(248,113,113,0.25)'  },
+  FAIR:        { label: 'Справедливая цена', color: '#94a3b8', bg: 'rgba(148,163,184,0.08)', border: 'rgba(148,163,184,0.18)' },
+};
+
+// ─── Компонент ───────────────────────────────────────────────────────────────
+
 export default function AnalysisModal({ market, analysis, onClose }) {
-  // Закрытие по Escape
   useEffect(() => {
-    const handleKey = (e) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
   if (!market) return null;
 
-  const prob = market.probability ?? market.last_price_yes ?? 0;
-  const probPercent = prob > 1 ? prob : prob * 100;
+  const prob = (() => {
+    if (market.probabilityYes != null) return Number(market.probabilityYes);
+    const raw = market.probability ?? market.last_price_yes ?? 0;
+    return raw > 1 ? raw : raw * 100;
+  })();
+
+  const rec   = analysis ? RECOMMENDATION_CONFIG[analysis.recommendation] ?? RECOMMENDATION_CONFIG.SKIP : null;
+  const price = analysis ? PRICE_CONFIG[analysis.priceAssessment] ?? null : null;
+
+  // confidence может быть 0-1 или 0-100
+  const confidencePct = analysis?.confidence != null
+    ? analysis.confidence <= 1 ? Math.round(analysis.confidence * 100) : Math.round(analysis.confidence)
+    : null;
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-container" onClick={(e) => e.stopPropagation()}>
-        {/* Шапка */}
-        <div className="modal-header">
-          <div className="modal-header__left">
-            <div className="modal-icon">
-              <Bot size={20} color="#00d4aa" />
-            </div>
+    <div className="panel-overlay" onClick={onClose}>
+      <aside className="analysis-panel" onClick={(e) => e.stopPropagation()}>
+
+        {/* ── Шапка ────────────────────────────────── */}
+        <div className="ap-header">
+          <div className="ap-header__left">
+            <div className="ap-header__icon"><Bot size={18} color="#00d4aa" /></div>
             <div>
-              <h2 className="modal-title">AI Анализ рынка</h2>
-              <p className="modal-subtitle">Polymarket Intelligence</p>
+              <p className="ap-header__title">AI Анализ</p>
+              <p className="ap-header__sub">Polymarket Intelligence</p>
             </div>
           </div>
-          <button className="modal-close" onClick={onClose}>
-            <X size={18} />
-          </button>
+          <button className="ap-close" onClick={onClose}><X size={16} /></button>
         </div>
 
-        {/* Вопрос рынка */}
-        <div className="modal-question">
+        {/* ── Вопрос ───────────────────────────────── */}
+        <div className="ap-question">
           <p>{market.question}</p>
         </div>
 
-        {/* Ключевые метрики рынка */}
-        <div className="modal-metrics">
-          <div className="modal-metric">
-            <ProbabilityRing probability={probPercent} size={64} />
-            <span className="modal-metric__label">Вероятность</span>
+        {/* ── Метрики рынка ────────────────────────── */}
+        <div className="ap-market-meta">
+          <div className="ap-market-meta__item">
+            <ProbabilityRing probability={prob} size={52} />
+            <span>Вероятность</span>
           </div>
           {market.volume && (
-            <div className="modal-metric">
-              <div className="modal-metric__big">
-                ${Number(market.volume).toLocaleString()}
-              </div>
-              <span className="modal-metric__label">Объём</span>
+            <div className="ap-market-meta__item">
+              <strong>${Number(market.volume).toLocaleString()}</strong>
+              <span>Объём</span>
             </div>
           )}
           {market.end_date && (
-            <div className="modal-metric">
-              <div className="modal-metric__big">
-                {new Date(market.end_date).toLocaleDateString('ru-RU')}
-              </div>
-              <span className="modal-metric__label">Дата закрытия</span>
+            <div className="ap-market-meta__item">
+              <strong>{new Date(market.end_date).toLocaleDateString('ru-RU')}</strong>
+              <span>Закрытие</span>
             </div>
           )}
         </div>
 
-        {/* Результат анализа */}
-        <div className="modal-analysis">
-          <div className="modal-analysis__header">
-            <TrendingUp size={16} color="#00d4aa" />
-            <span>Анализ агента</span>
-          </div>
-
-          {analysis ? (
-            <div className="modal-analysis__content">
-              {/* Рекомендация */}
-              {analysis.recommendation && (
-                <div className="analysis-block analysis-block--highlight">
-                  <div className="analysis-block__icon">
-                    {analysis.recommendation === 'BUY' ? (
-                      <CheckCircle size={16} color="#00d4aa" />
-                    ) : (
-                      <AlertTriangle size={16} color="#f59e0b" />
-                    )}
+        {/* ── Тело: анализ или спиннер ─────────────── */}
+        <div className="ap-body">
+          {!analysis ? (
+            <div className="ap-loading">
+              <div className="ap-spinner" />
+              <span>Агент анализирует рынок...</span>
+            </div>
+          ) : (
+            <>
+              {/* 1. Шапка рекомендации */}
+              <div className="ap-rec-row">
+                {rec && (
+                  <div
+                    className="ap-rec-badge"
+                    style={{ color: rec.color, background: rec.bg, border: `1px solid ${rec.border}` }}
+                  >
+                    <rec.icon size={16} />
+                    <span>{rec.label}</span>
                   </div>
-                  <div>
-                    <p className="analysis-block__label">Рекомендация</p>
-                    <p className="analysis-block__value">{analysis.recommendation}</p>
-                  </div>
-                </div>
-              )}
+                )}
 
-              {/* Обоснование */}
-              {analysis.reasoning && (
-                <div className="analysis-block">
-                  <p className="analysis-block__label">Обоснование</p>
-                  <p className="analysis-block__text">{analysis.reasoning}</p>
-                </div>
-              )}
-
-              {/* Уверенность */}
-              {analysis.confidence !== undefined && (
-                <div className="analysis-block">
-                  <p className="analysis-block__label">Уверенность агента</p>
-                  <div className="confidence-bar-wrapper">
-                    <div className="confidence-bar">
+                {confidencePct != null && (
+                  <div className="ap-confidence">
+                    <div className="ap-confidence__bar">
                       <div
-                        className="confidence-bar__fill"
-                        style={{ width: `${analysis.confidence * 100}%` }}
+                        className="ap-confidence__fill"
+                        style={{ width: `${confidencePct}%` }}
                       />
                     </div>
-                    <span className="confidence-bar__label">
-                      {(analysis.confidence * 100).toFixed(0)}%
-                    </span>
+                    <span>{confidencePct}% уверенность</span>
                   </div>
+                )}
+
+                {price && (
+                  <div
+                    className="ap-price-badge"
+                    style={{ color: price.color, background: price.bg, border: `1px solid ${price.border}` }}
+                  >
+                    <BarChart2 size={13} />
+                    <span>{price.label}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* 2. Summary */}
+              {analysis.summary && (
+                <div className="ap-section">
+                  <div className="ap-section__header">
+                    <Bot size={14} color="#00d4aa" />
+                    <span>Резюме</span>
+                  </div>
+                  <p className="ap-summary">{analysis.summary}</p>
                 </div>
               )}
 
-              {/* Дополнительные поля если есть */}
-              {analysis.factors && (
-                <div className="analysis-block">
-                  <p className="analysis-block__label">Ключевые факторы</p>
-                  <ul className="analysis-list">
-                    {analysis.factors.map((f, i) => (
-                      <li key={i}>{f}</li>
+              {/* 3. Бычьи / медвежьи факторы */}
+              {(analysis.bullishFactors?.length > 0 || analysis.bearishFactors?.length > 0) && (
+                <div className="ap-factors">
+                  {analysis.bullishFactors?.length > 0 && (
+                    <div className="ap-factors__col">
+                      <p className="ap-factors__title ap-factors__title--bull">Бычьи факторы</p>
+                      <ul>
+                        {analysis.bullishFactors.map((f, i) => (
+                          <li key={i} className="ap-factor ap-factor--bull">
+                            <CheckCircle size={13} />
+                            <span>{f}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {analysis.bearishFactors?.length > 0 && (
+                    <div className="ap-factors__col">
+                      <p className="ap-factors__title ap-factors__title--bear">Медвежьи факторы</p>
+                      <ul>
+                        {analysis.bearishFactors.map((f, i) => (
+                          <li key={i} className="ap-factor ap-factor--bear">
+                            <XCircle size={13} />
+                            <span>{f}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 4. Риски */}
+              {analysis.risks?.length > 0 && (
+                <div className="ap-section">
+                  <div className="ap-section__header">
+                    <AlertTriangle size={14} color="#f59e0b" />
+                    <span>Ключевые риски</span>
+                  </div>
+                  <ul className="ap-risks">
+                    {analysis.risks.map((r, i) => (
+                      <li key={i} className="ap-risk">
+                        <AlertTriangle size={12} />
+                        <span>{r}</span>
+                      </li>
                     ))}
                   </ul>
                 </div>
               )}
 
-              {/* Если сырые данные — показать как текст */}
-              {!analysis.recommendation && !analysis.reasoning && (
-                <pre className="analysis-raw">{JSON.stringify(analysis, null, 2)}</pre>
+              {/* 5. Новости */}
+              {analysis.newsUsed?.length > 0 && (
+                <div className="ap-news">
+                  <div className="ap-section__header">
+                    <Newspaper size={14} color="#64748b" />
+                    <span>На основе новостей</span>
+                  </div>
+                  <ul className="ap-news__list">
+                    {analysis.newsUsed.map((n, i) => (
+                      <li key={i}>{n}</li>
+                    ))}
+                  </ul>
+                </div>
               )}
-            </div>
-          ) : (
-            <div className="modal-analysis__loading">
-              <div className="spinner" />
-              <span>Агент анализирует рынок...</span>
-            </div>
+
+              {/* Fallback: сырой JSON если структура неизвестна */}
+              {!analysis.summary && !analysis.recommendation && (
+                <pre className="ap-raw">{JSON.stringify(analysis, null, 2)}</pre>
+              )}
+            </>
           )}
         </div>
-      </div>
+      </aside>
     </div>
   );
 }

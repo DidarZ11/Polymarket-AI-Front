@@ -1,165 +1,171 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   BarChart3, TrendingUp, DollarSign, Activity,
-  RefreshCw, Search, Bot, Calendar, ChevronUp, ChevronDown,
-  LayoutGrid, List
+  ArrowRight, TrendingDown, Minus, Clock, Bot
 } from 'lucide-react';
-import {
-  PieChart, Pie, Cell, ResponsiveContainer, Tooltip
-} from 'recharts';
 import MetricCard from './MetricCard';
 import ProbabilityRing from './ProbabilityRing';
 import AnalysisModal from './AnalysisModal';
-import MarketCard from './MarketCard';
+import { apiFetch } from '../services/api';
 import heroBanner from '../assets/hero baner.png';
-import sadGirlImg from '../assets/Anime_girl_sad_on_island_202605282333.jpeg';
 import './Dashboard.css';
 
-// Цвета для pie-chart секторов
-const CHART_COLORS = ['#00d4aa', '#06b6d4', '#8b5cf6', '#f59e0b', '#f87171'];
+// ─── Конфиг бейджей рекомендации ────────────────────────────────────────────
 
-export default function Dashboard() {
-  const [markets, setMarkets] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState(false);
-  const [error, setError] = useState(null);
-  const [search, setSearch] = useState('');
-  const [sortField, setSortField] = useState('volume');
-  const [sortDir, setSortDir] = useState('desc');
-  // Переключатель вид: 'table' | 'cards'
-  const [viewMode, setViewMode] = useState('table');
+const REC_CONFIG = {
+  BUY_YES: { label: 'BUY YES', color: '#00d4aa', bg: 'rgba(0,212,170,0.12)',   border: 'rgba(0,212,170,0.3)',   icon: TrendingUp   },
+  BUY_NO:  { label: 'BUY NO',  color: '#f87171', bg: 'rgba(248,113,113,0.12)', border: 'rgba(248,113,113,0.3)', icon: TrendingDown },
+  SKIP:    { label: 'SKIP',    color: '#94a3b8', bg: 'rgba(148,163,184,0.1)',  border: 'rgba(148,163,184,0.2)', icon: Minus        },
+};
 
-  // Состояние модального окна AI анализа
-  const [selectedMarket, setSelectedMarket] = useState(null);
-  const [analysis, setAnalysis] = useState(null);
-  const [analyzing, setAnalyzing] = useState(false);
+// Относительное время
+function relTime(dateStr) {
+  if (!dateStr) return '—';
+  const diff = Math.floor((Date.now() - new Date(dateStr)) / 1000);
+  if (diff < 60)        return 'только что';
+  if (diff < 3600)      return `${Math.floor(diff / 60)} мин назад`;
+  if (diff < 86400)     return `${Math.floor(diff / 3600)} ч назад`;
+  if (diff < 86400 * 2) return 'вчера';
+  return new Date(dateStr).toLocaleDateString('ru-RU');
+}
 
-  // Загрузка рынков с бэкенда
-  const fetchMarkets = useCallback(async () => {
+// Форматирование объёма
+function fmtVol(v) {
+  const n = Number(v ?? 0);
+  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(2)}M`;
+  if (n >= 1_000)     return `$${(n / 1_000).toFixed(1)}K`;
+  return n ? `$${n}` : '—';
+}
+
+// ─── Мини-карточка рынка (топ-5) ────────────────────────────────────────────
+
+function TopMarketCard({ market }) {
+  const prob = (() => {
+    if (market.probabilityYes != null) return Number(market.probabilityYes);
+    const raw = market.probability ?? market.last_price_yes ?? 0;
+    return raw > 1 ? raw : raw * 100;
+  })();
+
+  return (
+    <div className="top-market-card">
+      <div className="top-market-card__prob">
+        <ProbabilityRing probability={prob} size={44} />
+      </div>
+      <div className="top-market-card__info">
+        <p className="top-market-card__question">
+          {market.question?.length > 70 ? market.question.slice(0, 70) + '...' : market.question}
+        </p>
+        <span className="top-market-card__volume">{fmtVol(market.volume ?? market.volume_num)}</span>
+      </div>
+    </div>
+  );
+}
+
+// ─── Мини-карточка анализа (последние 3) ────────────────────────────────────
+
+function RecentAnalysisCard({ item, onOpen }) {
+  const rec = REC_CONFIG[item.recommendation] ?? REC_CONFIG.SKIP;
+  const confidencePct = item.confidence != null
+    ? item.confidence <= 1 ? Math.round(item.confidence * 100) : Math.round(item.confidence)
+    : null;
+
+  return (
+    <div className="recent-analysis-card" onClick={() => onOpen(item)}>
+      <div className="recent-analysis-card__top">
+        <span
+          className="recent-analysis-card__badge"
+          style={{ color: rec.color, background: rec.bg, border: `1px solid ${rec.border}` }}
+        >
+          <rec.icon size={11} />
+          {rec.label}
+        </span>
+        {confidencePct != null && (
+          <span className="recent-analysis-card__confidence">{confidencePct}%</span>
+        )}
+        <span className="recent-analysis-card__date">
+          <Clock size={11} />
+          {relTime(item.createdAt ?? item.analyzedAt)}
+        </span>
+      </div>
+      <p className="recent-analysis-card__question">
+        {item.marketQuestion?.length > 80
+          ? item.marketQuestion.slice(0, 80) + '...'
+          : item.marketQuestion ?? '—'}
+      </p>
+    </div>
+  );
+}
+
+// ─── Главный компонент Dashboard ─────────────────────────────────────────────
+
+export default function Dashboard({ onNavigate }) {
+  // Метрики
+  const [stats, setStats]               = useState(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+
+  // Топ-5 рынков
+  const [topMarkets, setTopMarkets]           = useState([]);
+  const [topLoading, setTopLoading]           = useState(true);
+
+  // Последние 3 анализа
+  const [recentAnalyses, setRecentAnalyses]   = useState([]);
+  const [recentLoading, setRecentLoading]     = useState(true);
+
+  // Модальное окно для просмотра анализа
+  const [openedAnalysis, setOpenedAnalysis]   = useState(null);
+
+  // Загрузка метрик
+  const fetchStats = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
-      const res = await fetch('/api/markets');
+      setStatsLoading(true);
+      const res = await apiFetch('/api/markets/stats');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      setMarkets(Array.isArray(data) ? data : data.markets ?? []);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setLoading(false);
-    }
+      setStats(await res.json());
+    } catch { /* MetricCard покажет 0 */ }
+    finally { setStatsLoading(false); }
   }, []);
 
-  useEffect(() => { fetchMarkets(); }, [fetchMarkets]);
-
-  // Синхронизация рынков через POST /api/markets/sync
-  const handleSync = async () => {
+  // Топ-5 по объёму — GET /api/markets?size=5
+  const fetchTop = useCallback(async () => {
     try {
-      setSyncing(true);
-      const res = await fetch('/api/markets/sync', { method: 'POST' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      await fetchMarkets();
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setSyncing(false);
-    }
-  };
-
-  // AI анализ рынка GET /api/markets/{id}/analyze
-  const handleAnalyze = async (market) => {
-    setSelectedMarket(market);
-    setAnalysis(null);
-    setAnalyzing(true);
-    try {
-      const res = await fetch(`/api/markets/${market.id}/analyze`);
+      setTopLoading(true);
+      const res = await apiFetch('/api/markets?page=0&size=5');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      setAnalysis(data);
-    } catch (e) {
-      setAnalysis({ error: e.message });
-    } finally {
-      setAnalyzing(false);
-    }
-  };
+      const items = Array.isArray(data) ? data : data.content ?? data.markets ?? [];
+      setTopMarkets(items.slice(0, 5));
+    } catch { /* показываем пустой список */ }
+    finally { setTopLoading(false); }
+  }, []);
 
-  // Нормализация вероятности к проценту
-  const normProb = (m) => {
-    const raw = m.probability ?? m.last_price_yes ?? 0;
-    return raw > 1 ? raw : raw * 100;
-  };
+  // Последние 3 анализа — GET /api/analyses/recent?size=3
+  const fetchRecent = useCallback(async () => {
+    try {
+      setRecentLoading(true);
+      const res = await apiFetch('/api/analyses/recent?page=0&size=3');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const items = Array.isArray(data) ? data : data.content ?? data.analyses ?? [];
+      setRecentAnalyses(items.slice(0, 3));
+    } catch { /* показываем пустой список */ }
+    finally { setRecentLoading(false); }
+  }, []);
 
-  const normVolume = (m) => Number(m.volume ?? m.volume_num ?? 0);
+  // Запускаем все три запроса параллельно
+  useEffect(() => {
+    fetchStats();
+    fetchTop();
+    fetchRecent();
+  }, [fetchStats, fetchTop, fetchRecent]);
 
-  // Вычисление топ-метрик
-  const totalMarkets = markets.length;
-  const avgProbability = markets.length
-    ? markets.reduce((s, m) => s + normProb(m), 0) / markets.length
-    : 0;
-  const totalVolume = markets.reduce((s, m) => s + normVolume(m), 0);
-  const activeMarkets = markets.filter((m) => m.active !== false).length;
-
-  // Топ-5 рынков для pie-chart
-  const chartData = [...markets]
-    .sort((a, b) => normVolume(b) - normVolume(a))
-    .slice(0, 5)
-    .map((m) => ({
-      name: m.question?.slice(0, 30) + '...',
-      value: normVolume(m),
-    }));
-
-  // Фильтр + сортировка
-  const filteredMarkets = markets
-    .filter((m) => m.question?.toLowerCase().includes(search.toLowerCase()))
-    .sort((a, b) => {
-      let va, vb;
-      if (sortField === 'probability') { va = normProb(a); vb = normProb(b); }
-      else if (sortField === 'volume') { va = normVolume(a); vb = normVolume(b); }
-      else { va = a.question ?? ''; vb = b.question ?? ''; }
-      if (typeof va === 'string') return sortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
-      return sortDir === 'asc' ? va - vb : vb - va;
-    });
-
-  // Переключение сортировки по столбцу
-  const toggleSort = (field) => {
-    if (sortField === field) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-    else { setSortField(field); setSortDir('desc'); }
-  };
-
-  const SortIcon = ({ field }) => {
-    if (sortField !== field) return <ChevronUp size={14} style={{ opacity: 0.3 }} />;
-    return sortDir === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />;
-  };
+  const totalMarkets   = stats?.totalMarkets   ?? stats?.total_markets   ?? 0;
+  const avgProbability = stats?.avgProbability ?? stats?.avg_probability ?? 0;
+  const totalVolume    = stats?.totalVolume    ?? stats?.total_volume    ?? 0;
+  const activeMarkets  = stats?.activeMarkets  ?? stats?.active_markets  ?? 0;
 
   return (
     <div className="dashboard">
-      {/* Заголовок страницы */}
-      <div className="dashboard-header">
-        <div>
-          <h1 className="dashboard-title">Dashboard</h1>
-          <p className="dashboard-subtitle">
-            Мониторинг предсказательных рынков в реальном времени
-          </p>
-        </div>
-        <button
-          className={`btn-sync ${syncing ? 'btn-sync--loading' : ''}`}
-          onClick={handleSync}
-          disabled={syncing}
-        >
-          <RefreshCw size={16} className={syncing ? 'spin' : ''} />
-          {syncing ? 'Синхронизация...' : 'Sync Markets'}
-        </button>
-      </div>
-
-      {/* Баннер ошибки */}
-      {error && (
-        <div className="error-banner">
-          <span>Ошибка подключения к бэкенду: {error}</span>
-          <button onClick={() => setError(null)}>×</button>
-        </div>
-      )}
-
-      {/* Hero-баннер */}
+      {/* ── Hero баннер ──────────────────────────────────────────────────── */}
       <div className="hero-banner">
         <img src={heroBanner} alt="Polymarket AI Agent" className="hero-banner__img" />
         <div className="hero-banner__overlay" />
@@ -169,215 +175,78 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* 4 карточки метрик */}
-      {loading ? (
+      {/* ── 4 метрики ────────────────────────────────────────────────────── */}
+      {statsLoading ? (
         <div className="metrics-skeleton">
-          {[1, 2, 3, 4].map((i) => <div key={i} className="skeleton-card" />)}
+          {[1,2,3,4].map((i) => <div key={i} className="skeleton-card" />)}
         </div>
       ) : (
         <div className="metrics-grid">
-          <MetricCard title="Total Markets" value={totalMarkets} type="number" icon={BarChart3} color="#00d4aa" />
-          <MetricCard title="Avg Probability" value={avgProbability} type="percent" icon={TrendingUp} color="#06b6d4" />
-          <MetricCard title="Total Volume" value={totalVolume} type="currency" icon={DollarSign} color="#8b5cf6" />
-          <MetricCard title="Active Markets" value={activeMarkets} type="number" icon={Activity} color="#f59e0b" />
+          <MetricCard title="Total Markets"   value={totalMarkets}   type="number"   icon={BarChart3}  color="#00d4aa" />
+          <MetricCard title="Avg Probability" value={avgProbability} type="percent"  icon={TrendingUp} color="#06b6d4" />
+          <MetricCard title="Total Volume"    value={totalVolume}    type="currency" icon={DollarSign} color="#8b5cf6" />
+          <MetricCard title="Active Markets"  value={activeMarkets}  type="number"   icon={Activity}   color="#f59e0b" />
         </div>
       )}
 
-      {/* Основной контент: список + pie-chart */}
-      <div className="content-grid">
-        {/* Панель рынков */}
-        <div className="markets-panel glass-card">
-          <div className="markets-panel__header">
-            <h2 className="panel-title">
-              <TrendingUp size={18} color="#00d4aa" />
-              Рынки
-            </h2>
-
-            <div className="markets-panel__controls">
-              {/* Поиск */}
-              <div className="search-box">
-                <Search size={14} />
-                <input
-                  type="text"
-                  placeholder="Поиск по вопросу..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </div>
-
-              {/* Переключатель вида: таблица / карточки */}
-              <div className="view-toggle">
-                <button
-                  className={`view-toggle__btn ${viewMode === 'table' ? 'view-toggle__btn--active' : ''}`}
-                  onClick={() => setViewMode('table')}
-                  title="Таблица"
-                >
-                  <List size={16} />
-                </button>
-                <button
-                  className={`view-toggle__btn ${viewMode === 'cards' ? 'view-toggle__btn--active' : ''}`}
-                  onClick={() => setViewMode('cards')}
-                  title="Карточки с AI изображениями"
-                >
-                  <LayoutGrid size={16} />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* ── Вид: таблица ── */}
-          {viewMode === 'table' && (
-            loading ? (
-              <div className="table-loading">
-                {[1, 2, 3, 4, 5].map((i) => <div key={i} className="skeleton-row" />)}
-              </div>
-            ) : filteredMarkets.length === 0 ? (
-              <div className="empty-state">
-                <img src={sadGirlImg} alt="Рынки не найдены" className="empty-state__img" />
-                <p className="empty-state__title">Рынки не найдены</p>
-                <span className="empty-state__hint">Нажмите «Sync Markets» для загрузки данных</span>
-              </div>
-            ) : (
-              <div className="table-wrapper">
-                <table className="markets-table">
-                  <thead>
-                    <tr>
-                      <th onClick={() => toggleSort('question')} className="sortable">
-                        Вопрос <SortIcon field="question" />
-                      </th>
-                      <th onClick={() => toggleSort('probability')} className="sortable">
-                        Вероятность <SortIcon field="probability" />
-                      </th>
-                      <th onClick={() => toggleSort('volume')} className="sortable">
-                        Объём <SortIcon field="volume" />
-                      </th>
-                      <th>Дата закрытия</th>
-                      <th>Действия</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredMarkets.map((market) => {
-                      const prob = normProb(market);
-                      const vol = normVolume(market);
-                      const endDate = market.end_date
-                        ? new Date(market.end_date).toLocaleDateString('ru-RU')
-                        : '—';
-                      return (
-                        <tr key={market.id} className="table-row">
-                          <td className="td-question">
-                            <span className="question-text">{market.question}</span>
-                          </td>
-                          <td className="td-prob">
-                            <ProbabilityRing probability={prob} size={40} />
-                          </td>
-                          <td className="td-volume">
-                            {vol >= 1_000_000 ? `$${(vol / 1_000_000).toFixed(2)}M`
-                              : vol >= 1_000 ? `$${(vol / 1_000).toFixed(1)}K`
-                              : `$${vol}`}
-                          </td>
-                          <td className="td-date">
-                            <Calendar size={12} style={{ marginRight: 4, verticalAlign: 'middle' }} />
-                            {endDate}
-                          </td>
-                          <td className="td-actions">
-                            <button className="btn-analyze" onClick={() => handleAnalyze(market)}>
-                              <Bot size={13} />
-                              Analyze
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )
-          )}
-
-          {/* ── Вид: карточки с AI изображениями ── */}
-          {viewMode === 'cards' && (
-            loading ? (
-              <div className="cards-skeleton">
-                {[1, 2, 3, 4, 5, 6].map((i) => <div key={i} className="skeleton-card-big" />)}
-              </div>
-            ) : filteredMarkets.length === 0 ? (
-              <div className="empty-state">
-                <img src={sadGirlImg} alt="Рынки не найдены" className="empty-state__img" />
-                <p className="empty-state__title">Рынки не найдены</p>
-                <span className="empty-state__hint">Нажмите «Sync Markets» для загрузки данных</span>
-              </div>
-            ) : (
-              <div className="market-cards-grid">
-                {filteredMarkets.map((market) => (
-                  <MarketCard
-                    key={market.id}
-                    market={market}
-                    onAnalyze={handleAnalyze}
-                  />
-                ))}
-              </div>
-            )
-          )}
+      {/* ── Топ 5 рынков по объёму ───────────────────────────────────────── */}
+      <div className="overview-section glass-card">
+        <div className="overview-section__header">
+          <h2 className="panel-title">
+            <TrendingUp size={18} color="#00d4aa" />
+            Топ 5 рынков по объёму
+          </h2>
+          <button className="btn-see-all" onClick={() => onNavigate?.('markets')}>
+            Смотреть все рынки <ArrowRight size={14} />
+          </button>
         </div>
 
-        {/* Pie-chart */}
-        {!loading && chartData.length > 0 && (
-          <div className="chart-panel glass-card">
-            <h2 className="panel-title">
-              <BarChart3 size={18} color="#00d4aa" />
-              Топ рынки по объёму
-            </h2>
-            <div className="chart-wrapper">
-              <ResponsiveContainer width="100%" height={220}>
-                <PieChart>
-                  <Pie
-                    data={chartData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={55}
-                    outerRadius={90}
-                    paddingAngle={4}
-                    dataKey="value"
-                  >
-                    {chartData.map((_, index) => (
-                      <Cell key={index} fill={CHART_COLORS[index % CHART_COLORS.length]} opacity={0.85} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      background: 'rgba(13,20,33,0.95)',
-                      border: '1px solid rgba(255,255,255,0.1)',
-                      borderRadius: '8px',
-                      color: '#e2e8f0',
-                      fontSize: '0.8rem',
-                    }}
-                    formatter={(v) =>
-                      v >= 1_000_000
-                        ? [`$${(v / 1_000_000).toFixed(2)}M`, 'Объём']
-                        : [`$${(v / 1_000).toFixed(1)}K`, 'Объём']
-                    }
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="chart-legend">
-              {chartData.map((entry, i) => (
-                <div key={i} className="legend-item">
-                  <span className="legend-dot" style={{ background: CHART_COLORS[i % CHART_COLORS.length] }} />
-                  <span className="legend-label">{entry.name}</span>
-                </div>
-              ))}
-            </div>
+        {topLoading ? (
+          <div className="overview-skeleton">
+            {[1,2,3,4,5].map((i) => <div key={i} className="overview-skeleton__row" />)}
+          </div>
+        ) : topMarkets.length === 0 ? (
+          <p className="overview-empty">Нет данных. Нажмите Sync Markets на странице Markets.</p>
+        ) : (
+          <div className="top-markets-list">
+            {topMarkets.map((m) => <TopMarketCard key={m.id} market={m} />)}
           </div>
         )}
       </div>
 
-      {/* Модальное окно AI анализа */}
-      {selectedMarket && (
+      {/* ── Последние анализы ────────────────────────────────────────────── */}
+      <div className="overview-section glass-card">
+        <div className="overview-section__header">
+          <h2 className="panel-title">
+            <Bot size={18} color="#00d4aa" />
+            Последние анализы
+          </h2>
+          <button className="btn-see-all" onClick={() => onNavigate?.('analytics')}>
+            Вся история <ArrowRight size={14} />
+          </button>
+        </div>
+
+        {recentLoading ? (
+          <div className="overview-skeleton">
+            {[1,2,3].map((i) => <div key={i} className="overview-skeleton__row" />)}
+          </div>
+        ) : recentAnalyses.length === 0 ? (
+          <p className="overview-empty">Анализов пока нет. Нажмите Analyze на любом рынке.</p>
+        ) : (
+          <div className="recent-analyses-list">
+            {recentAnalyses.map((a, i) => (
+              <RecentAnalysisCard key={a.id ?? i} item={a} onOpen={setOpenedAnalysis} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Модалка просмотра анализа (без нового запроса — данные уже есть) */}
+      {openedAnalysis && (
         <AnalysisModal
-          market={selectedMarket}
-          analysis={analyzing ? null : analysis}
-          onClose={() => { setSelectedMarket(null); setAnalysis(null); }}
+          market={{ question: openedAnalysis.marketQuestion, probabilityYes: openedAnalysis.probabilityYes, volume: openedAnalysis.volume, end_date: openedAnalysis.endDate }}
+          analysis={openedAnalysis}
+          onClose={() => setOpenedAnalysis(null)}
         />
       )}
     </div>
